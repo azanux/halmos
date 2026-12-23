@@ -164,23 +164,44 @@ def parse_natspec(natspec: dict) -> str:
 
 
 def import_libs(build_out_map: dict, hexcode: str, linkReferences: dict) -> dict:
+    """
+    The libraries a contract needs, with their placeholder and their deployed hexcode.
+
+    A library may call another one: its own bytecode then carries that library's
+    placeholder. Libraries are followed from the contract's linkReferences through
+    each library's own, so a library used only by another one is imported too.
+    """
     libs = {}
 
-    for filepath in linkReferences:
-        file_name = filepath.split("/")[-1]
+    pending = [(hexcode, linkReferences)]
+    while pending:
+        (referrer_hexcode, references) = pending.pop(0)
 
-        for lib_name in linkReferences[filepath]:
-            (lib_json, _, _) = build_out_map[file_name][lib_name]
-            lib_hexcode = lib_json["deployedBytecode"]["object"]
+        for filepath in references:
+            file_name = filepath.split("/")[-1]
 
-            # in bytes, multiply indices by 2 and offset 0x
-            placeholder_index = linkReferences[filepath][lib_name][0]["start"] * 2 + 2
-            placeholder = hexcode[placeholder_index : placeholder_index + 40]
+            for lib_name in references[filepath]:
+                key = f"{filepath}:{lib_name}"
+                if key in libs:
+                    continue
 
-            libs[f"{filepath}:{lib_name}"] = {
-                "placeholder": placeholder,
-                "hexcode": lib_hexcode,
-            }
+                (lib_json, _, _) = build_out_map[file_name][lib_name]
+                lib_hexcode = lib_json["deployedBytecode"]["object"]
+
+                # in bytes, multiply indices by 2 and offset 0x
+                placeholder_index = references[filepath][lib_name][0]["start"] * 2 + 2
+                placeholder = referrer_hexcode[
+                    placeholder_index : placeholder_index + 40
+                ]
+
+                libs[key] = {
+                    "placeholder": placeholder,
+                    "hexcode": lib_hexcode,
+                }
+
+                lib_references = lib_json["deployedBytecode"].get("linkReferences")
+                if lib_references:
+                    pending.append((lib_hexcode, lib_references))
 
     return libs
 

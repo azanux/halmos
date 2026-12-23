@@ -1620,17 +1620,29 @@ class Exec:  # an execution path
     # deploy libraries and resolve library placeholders in hexcode
     def resolve_libs(self, creation_hexcode, deployed_hexcode, lib_references) -> str:
         if lib_references:
+            # Every library gets its address first: a library may call another one,
+            # even one that comes after it, or one that calls it back, so its own
+            # hexcode can only be resolved once every address is known.
+            hex_addresses = {}
             for lib in lib_references:
                 address = self.new_address()
+                hex_addresses[lib] = (
+                    address,
+                    stripped(hex(address.as_long())).zfill(40),
+                )
 
-                lib_bytecode = Contract.from_hexcode(lib_references[lib]["hexcode"])
-                self.set_code(address, lib_bytecode)
+            def resolve(hexcode: str) -> str:
+                for lib, (_, hex_address) in hex_addresses.items():
+                    placeholder = lib_references[lib]["placeholder"]
+                    hexcode = hexcode.replace(placeholder, hex_address)
+                return hexcode
 
-                placeholder = lib_references[lib]["placeholder"]
-                hex_address = stripped(hex(address.as_long())).zfill(40)
+            for lib, (address, _) in hex_addresses.items():
+                lib_hexcode = resolve(lib_references[lib]["hexcode"])
+                self.set_code(address, Contract.from_hexcode(lib_hexcode))
 
-                creation_hexcode = creation_hexcode.replace(placeholder, hex_address)
-                deployed_hexcode = deployed_hexcode.replace(placeholder, hex_address)
+            creation_hexcode = resolve(creation_hexcode)
+            deployed_hexcode = resolve(deployed_hexcode)
 
         return (creation_hexcode, deployed_hexcode)
 

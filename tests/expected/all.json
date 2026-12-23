@@ -3478,6 +3478,17 @@
                 "num_bounded_loops": null
             }
         ],
+        "test/LibraryLinking.t.sol:CyclicLibTest": [
+            {
+                "name": "check_cyclic()",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": null,
+                "num_paths": null,
+                "time": null,
+                "num_bounded_loops": null
+            }
+        ],
         "test/LibraryLinking.t.sol:LibTest": [
             {
                 "name": "check_foo()",
@@ -3492,6 +3503,28 @@
         "test/LibraryLinking.t.sol:LibTest2": [
             {
                 "name": "check_bar()",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": null,
+                "num_paths": null,
+                "time": null,
+                "num_bounded_loops": null
+            }
+        ],
+        "test/LibraryLinking.t.sol:NestedLibBothTest": [
+            {
+                "name": "check_nested_both()",
+                "exitcode": 0,
+                "num_models": 0,
+                "models": null,
+                "num_paths": null,
+                "time": null,
+                "num_bounded_loops": null
+            }
+        ],
+        "test/LibraryLinking.t.sol:NestedLibTest": [
+            {
+                "name": "check_nested()",
                 "exitcode": 0,
                 "num_models": 0,
                 "models": null,
